@@ -1,0 +1,1811 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ShopLaz - ช้อปออนไลน์ครบวงจร</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Prompt & Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Prompt', 'Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#fff4ed',
+                            100: '#ffe6d5',
+                            500: '#f94d1c',
+                            600: '#ee380a',
+                            700: '#c52809',
+                        },
+                        laz: {
+                            600: '#1a237e',
+                            500: '#3949ab',
+                            pink: '#f50057'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Prompt', 'Inter', sans-serif;
+            background-color: #f4f5f7;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .brand-gradient {
+            background: linear-gradient(135deg, #f94d1c 0%, #ff6b35 55%, #f50057 100%);
+        }
+        .laz-gradient {
+            background: linear-gradient(135deg, #1a237e 0%, #3949ab 60%, #f50057 100%);
+        }
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        @keyframes slideUp {
+            from { transform: translateY(20px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        .animate-slide-up {
+            animation: slideUp 0.25s ease-out forwards;
+        }
+        @keyframes pulseGlow {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.5); }
+            50% { box-shadow: 0 0 0 10px rgba(16, 185, 129, 0); }
+        }
+        .rush-glow {
+            animation: pulseGlow 1s infinite;
+        }
+    </style>
+</head>
+<body class="text-slate-800 min-h-screen flex flex-col">
+
+    <!-- ========================================================= -->
+    <!-- TOAST NOTIFICATION CONTAINER (No alert/confirm allowed)   -->
+    <!-- ========================================================= -->
+    <div id="toast-container" class="fixed top-4 right-4 z-[100] flex flex-col gap-2 max-w-sm w-[calc(100%-2rem)] pointer-events-none"></div>
+
+    <!-- ========================================================= -->
+    <!-- KEY RUSH HUD INDICATOR (Appears only during rapid taps)   -->
+    <!-- ========================================================= -->
+    <div id="key-rush-hud" class="fixed bottom-20 left-1/2 -translate-x-1/2 z-[95] hidden">
+        <div class="bg-slate-900/95 text-emerald-400 border border-emerald-500/40 px-5 py-2.5 rounded-full shadow-2xl flex items-center gap-3 backdrop-blur-md">
+            <i class="fa-solid fa-bolt text-amber-400 animate-bounce"></i>
+            <span class="text-sm font-mono font-semibold tracking-wider">KEY RUSH: <span id="rush-count">0</span>/5</span>
+            <div class="w-20 h-2 bg-slate-700 rounded-full overflow-hidden">
+                <div id="rush-bar" class="h-full bg-emerald-400 transition-all duration-100" style="width: 0%"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- AUTHENTICATION SCREEN (Must login before using app)       -->
+    <!-- ========================================================= -->
+    <section id="auth-screen" class="min-h-screen w-full flex items-center justify-center p-4 brand-gradient">
+        <div class="bg-white rounded-3xl shadow-2xl w-full max-w-md overflow-hidden animate-slide-up">
+            <!-- Top Brand Header -->
+            <div class="p-6 sm:p-8 text-center bg-slate-900 text-white relative overflow-hidden">
+                <div class="absolute -top-10 -right-10 w-36 h-36 bg-brand-500/30 rounded-full blur-2xl"></div>
+                <div class="absolute -bottom-10 -left-10 w-36 h-36 bg-laz-pink/30 rounded-full blur-2xl"></div>
+                <div class="relative z-10 flex flex-col items-center">
+                    <div class="w-16 h-16 rounded-2xl brand-gradient flex items-center justify-center shadow-lg mb-3">
+                        <i class="fa-solid fa-bag-shopping text-3xl text-white"></i>
+                    </div>
+                    <h1 class="text-2xl font-bold tracking-tight">ShopLaz</h1>
+                    <p class="text-slate-300 text-sm mt-1">ช้อปออนไลน์ ส่งตรงถึงหน้าบ้านคุณ</p>
+                </div>
+            </div>
+
+            <!-- Auth Tabs -->
+            <div class="flex border-b border-slate-100">
+                <button id="tab-login" onclick="switchAuthTab('login')" class="flex-1 py-3.5 text-sm font-semibold text-brand-600 border-b-2 border-brand-600 transition">เข้าสู่ระบบ</button>
+                <button id="tab-register" onclick="switchAuthTab('register')" class="flex-1 py-3.5 text-sm font-medium text-slate-500 hover:text-slate-800 transition">สมัครสมาชิกใหม่</button>
+            </div>
+
+            <!-- Login Form -->
+            <form id="login-form" onsubmit="handleLogin(event)" class="p-6 sm:p-8 space-y-4">
+                <div>
+                    <label class="block text-xs font-medium text-slate-600 mb-1.5">อีเมล หรือ เบอร์โทรศัพท์</label>
+                    <div class="relative">
+                        <i class="fa-regular fa-envelope absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"></i>
+                        <input type="text" id="login-email" required placeholder="user@shoplaz.com"
+                            class="w-full pl-10 pr-4 py-3 rounded-xl border border-slate-200 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 outline-none text-sm transition">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-slate-600 mb-1.5">รหัสผ่าน</label>
+                    <div class="relative">
+                        <i class="fa-solid fa-lock absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"></i>
+                        <input type="password" id="login-password" required placeholder="••••••••"
+                            class="w-full pl-10 pr-4 py-3 rounded-xl border border-slate-200 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 outline-none text-sm transition">
+                    </div>
+                </div>
+                <button type="submit" class="w-full py-3.5 rounded-xl brand-gradient text-white font-semibold shadow-lg shadow-brand-500/30 hover:opacity-95 active:scale-[0.99] transition">
+                    เข้าสู่ระบบ
+                </button>
+                <div class="relative flex items-center py-2">
+                    <div class="flex-grow border-t border-slate-200"></div>
+                    <span class="flex-shrink mx-3 text-xs text-slate-400">หรือทดสอบใช้งานทันที</span>
+                    <div class="flex-grow border-t border-slate-200"></div>
+                </div>
+                <button type="button" onclick="quickDemoLogin()" class="w-full py-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium text-sm flex items-center justify-center gap-2 transition">
+                    <i class="fa-solid fa-wand-magic-sparkles text-brand-500"></i>
+                    เข้าสู่ระบบด่วน (บัญชีทดลอง)
+                </button>
+            </form>
+
+            <!-- Register Form -->
+            <form id="register-form" onsubmit="handleRegister(event)" class="p-6 sm:p-8 space-y-4 hidden">
+                <div>
+                    <label class="block text-xs font-medium text-slate-600 mb-1.5">ชื่อ-นามสกุล</label>
+                    <input type="text" id="reg-name" required placeholder="สมชาย ใจดี"
+                        class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 outline-none text-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-slate-600 mb-1.5">อีเมล</label>
+                    <input type="email" id="reg-email" required placeholder="somchai@example.com"
+                        class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 outline-none text-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-slate-600 mb-1.5">เบอร์โทรศัพท์</label>
+                    <input type="tel" id="reg-phone" required placeholder="081-234-5678"
+                        class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 outline-none text-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-slate-600 mb-1.5">รหัสผ่าน</label>
+                    <input type="password" id="reg-password" required placeholder="ตั้งรหัสผ่านอย่างน้อย 4 ตัวอักษร" minlength="4"
+                        class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 outline-none text-sm">
+                </div>
+                <button type="submit" class="w-full py-3.5 rounded-xl brand-gradient text-white font-semibold shadow-lg shadow-brand-500/30 hover:opacity-95 transition">
+                    สมัครสมาชิกและเริ่มช้อปปิ้ง
+                </button>
+            </form>
+        </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- MAIN APPLICATION SHELL (Visible after Login)              -->
+    <!-- ========================================================= -->
+    <div id="app-shell" class="hidden flex-1 flex flex-col pb-20 md:pb-0">
+
+        <!-- Sticky Top Navbar -->
+        <header class="sticky top-0 z-40 brand-gradient text-white shadow-md">
+            <div class="max-w-7xl mx-auto px-3 sm:px-6 py-3">
+                <div class="flex items-center gap-3 sm:gap-5">
+                    <!-- Logo -->
+                    <button onclick="navigateTo('home')" class="flex items-center gap-2 shrink-0 focus:outline-none">
+                        <div class="w-9 h-9 bg-white rounded-xl flex items-center justify-center shadow-sm">
+                            <i class="fa-solid fa-bag-shopping text-brand-600 text-lg"></i>
+                        </div>
+                        <span class="font-bold text-xl tracking-tight hidden sm:inline">ShopLaz</span>
+                    </button>
+
+                    <!-- Step 1: Search Bar -->
+                    <div class="flex-1 relative">
+                        <input type="text" id="search-input" oninput="handleSearch(this.value)"
+                            placeholder="ค้นหาสินค้า เช่น หูฟัง, สมาร์ทวอทช์, เสื้อยืด..."
+                            class="w-full bg-white text-slate-800 pl-4 pr-11 py-2.5 rounded-xl text-sm shadow-inner focus:outline-none focus:ring-2 focus:ring-amber-300">
+                        <button onclick="handleSearch(document.getElementById('search-input').value)"
+                            class="absolute right-1.5 top-1/2 -translate-y-1/2 bg-brand-600 hover:bg-brand-700 text-white w-8 h-8 rounded-lg flex items-center justify-center transition">
+                            <i class="fa-solid fa-magnifying-glass text-xs"></i>
+                        </button>
+                    </div>
+
+                    <!-- Desktop Nav Actions -->
+                    <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+                        <!-- Cart Button -->
+                        <button onclick="openCartModal()" class="relative p-2.5 rounded-xl bg-white/15 hover:bg-white/25 transition" title="ตะกร้าสินค้า">
+                            <i class="fa-solid fa-cart-shopping text-lg"></i>
+                            <span id="cart-badge" class="hidden absolute -top-1 -right-1 bg-amber-400 text-slate-900 text-[11px] font-bold min-w-[20px] h-5 px-1 rounded-full flex items-center justify-center shadow">0</span>
+                        </button>
+                        <!-- Orders Button (Desktop) -->
+                        <button onclick="navigateTo('orders')" class="hidden md:flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-sm font-medium transition">
+                            <i class="fa-solid fa-box"></i>
+                            <span>คำสั่งซื้อ</span>
+                        </button>
+                        <!-- Profile Button (Desktop) -->
+                        <button onclick="navigateTo('profile')" class="hidden md:flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-sm font-medium transition">
+                            <i class="fa-regular fa-user"></i>
+                            <span id="header-username" class="max-w-[100px] truncate">บัญชี</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Content Views -->
+        <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-4 sm:py-6">
+
+            <!-- ================= VIEW 1: HOME / SHOPPING ================= -->
+            <div id="view-home" class="space-y-6">
+                <!-- Promo Hero Banner -->
+                <div class="laz-gradient rounded-2xl p-5 sm:p-8 text-white relative overflow-hidden shadow-lg">
+                    <div class="absolute right-0 top-0 h-full w-1/2 bg-gradient-to-l from-white/10 to-transparent pointer-events-none"></div>
+                    <div class="relative z-10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                        <div>
+                            <span class="inline-block px-3 py-1 rounded-full bg-amber-400 text-slate-900 text-xs font-bold mb-2">
+                                <i class="fa-solid fa-bolt mr-1"></i>FLASH SALE ส่งฟรีทั่วไทย
+                            </span>
+                            <h2 class="text-2xl sm:text-3xl font-bold leading-tight">ช้อปสุดคุ้ม ลดสูงสุด 60%</h2>
+                            <p class="text-indigo-100 text-sm mt-1">สั่งซื้อวันนี้ ส่งด่วนถึงหน้าบ้าน พร้อมรองรับพร้อมเพย์และเก็บเงินปลายทาง</p>
+                        </div>
+                        <div class="flex items-center gap-2 bg-white/15 backdrop-blur-sm px-4 py-2.5 rounded-xl border border-white/20">
+                            <i class="fa-solid fa-location-dot text-amber-300"></i>
+                            <div class="text-xs">
+                                <p class="text-indigo-200">จัดส่งไปที่</p>
+                                <p id="banner-address-preview" class="font-semibold truncate max-w-[180px]">ยังไม่ได้ระบุที่อยู่</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Category Filter Pills -->
+                <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1" id="category-pills">
+                    <!-- Rendered dynamically -->
+                </div>
+
+                <!-- Search Status & Sort -->
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h3 class="font-bold text-slate-800 text-lg flex items-center gap-2">
+                        <i class="fa-solid fa-fire text-brand-500"></i>
+                        <span id="product-list-title">สินค้าแนะนำสำหรับคุณ</span>
+                        <span id="product-count" class="text-xs font-normal text-slate-500 bg-slate-200/70 px-2 py-0.5 rounded-full">0 รายการ</span>
+                    </h3>
+                    <select id="sort-select" onchange="renderProducts()" class="text-xs sm:text-sm bg-white border border-slate-200 rounded-xl px-3 py-2 text-slate-700 outline-none focus:border-brand-500">
+                        <option value="popular">ยอดนิยม</option>
+                        <option value="price-asc">ราคา: ต่ำไปสูง</option>
+                        <option value="price-desc">ราคา: สูงไปต่ำ</option>
+                        <option value="rating">คะแนนรีวิวสูงสุด</option>
+                    </select>
+                </div>
+
+                <!-- Product Grid -->
+                <div id="product-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
+                    <!-- Rendered dynamically -->
+                </div>
+
+                <!-- Empty Search State -->
+                <div id="empty-search" class="hidden text-center py-16 bg-white rounded-2xl border border-slate-100">
+                    <i class="fa-solid fa-magnifying-glass text-4xl text-slate-300 mb-3"></i>
+                    <p class="font-semibold text-slate-700">ไม่พบสินค้าที่ตรงกับคำค้นหา</p>
+                    <p class="text-sm text-slate-400 mt-1">ลองค้นหาด้วยคำอื่น หรือเลือกดูหมวดหมู่ทั้งหมด</p>
+                    <button onclick="resetFilters()" class="mt-4 px-5 py-2 rounded-xl bg-brand-500 text-white text-sm font-medium hover:bg-brand-600 transition">ดูสินค้าทั้งหมด</button>
+                </div>
+            </div>
+
+            <!-- ================= VIEW 2: ORDERS HISTORY ================= -->
+            <div id="view-orders" class="hidden space-y-5">
+                <div class="flex items-center justify-between">
+                    <h2 class="text-xl font-bold text-slate-800 flex items-center gap-2">
+                        <i class="fa-solid fa-box-open text-brand-500"></i>
+                        รายการสั่งซื้อของฉัน
+                    </h2>
+                    <button onclick="navigateTo('home')" class="text-sm text-brand-600 font-medium hover:underline">
+                        <i class="fa-solid fa-arrow-left mr-1"></i>ช้อปปิ้งต่อ
+                    </button>
+                </div>
+                <div id="orders-list" class="space-y-4">
+                    <!-- Rendered dynamically -->
+                </div>
+            </div>
+
+            <!-- ================= VIEW 3: PROFILE & ADDRESSES ================= -->
+            <div id="view-profile" class="hidden space-y-6">
+                <!-- User Info Card -->
+                <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-100 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                    <div class="flex items-center gap-4">
+                        <div class="w-16 h-16 rounded-2xl brand-gradient text-white flex items-center justify-center text-2xl font-bold shadow-md" id="profile-avatar">U</div>
+                        <div>
+                            <h2 class="text-xl font-bold text-slate-800" id="profile-name">ชื่อผู้ใช้งาน</h2>
+                            <p class="text-sm text-slate-500" id="profile-email">email@example.com</p>
+                            <p class="text-xs text-slate-400 mt-0.5"><i class="fa-solid fa-phone mr-1"></i><span id="profile-phone">-</span></p>
+                        </div>
+                    </div>
+                    <button onclick="handleLogout()" class="px-4 py-2.5 rounded-xl bg-rose-50 text-rose-600 hover:bg-rose-100 text-sm font-semibold transition flex items-center gap-2">
+                        <i class="fa-solid fa-right-from-bracket"></i> ออกจากระบบ
+                    </button>
+                </div>
+
+                <!-- Saved Delivery Addresses -->
+                <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-100 space-y-4">
+                    <div class="flex items-center justify-between">
+                        <h3 class="font-bold text-slate-800 flex items-center gap-2">
+                            <i class="fa-solid fa-map-location-dot text-brand-500"></i>
+                            สถานที่จัดส่งสินค้าของฉัน
+                        </h3>
+                        <button onclick="openAddressModal()" class="px-3.5 py-2 rounded-xl bg-brand-500 text-white text-xs sm:text-sm font-medium hover:bg-brand-600 transition">
+                            <i class="fa-solid fa-plus mr-1"></i>เพิ่มที่อยู่ใหม่
+                        </button>
+                    </div>
+                    <div id="profile-addresses-list" class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                        <!-- Rendered dynamically -->
+                    </div>
+                </div>
+
+                <!-- Database Summary Card (Shows what the DB stores) -->
+                <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-100">
+                    <div class="flex items-center justify-between mb-4">
+                        <h3 class="font-bold text-slate-800 flex items-center gap-2">
+                            <i class="fa-solid fa-database text-indigo-600"></i>
+                            โครงสร้างฐานข้อมูลที่ระบบจัดเก็บ
+                        </h3>
+                        <span id="db-sync-badge" class="text-xs px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 font-medium">
+                            <i class="fa-solid fa-circle text-[8px] mr-1"></i>พร้อมใช้งาน
+                        </span>
+                    </div>
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center">
+                        <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-100">
+                            <i class="fa-solid fa-users text-indigo-500 text-xl mb-1"></i>
+                            <p class="text-xs text-slate-500">ข้อมูลผู้ใช้งาน</p>
+                            <p class="font-bold text-slate-800 text-lg" id="stat-users">1</p>
+                        </div>
+                        <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-100">
+                            <i class="fa-solid fa-tags text-brand-500 text-xl mb-1"></i>
+                            <p class="text-xs text-slate-500">ข้อมูลสินค้า</p>
+                            <p class="font-bold text-slate-800 text-lg" id="stat-products">0</p>
+                        </div>
+                        <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-100">
+                            <i class="fa-solid fa-receipt text-emerald-500 text-xl mb-1"></i>
+                            <p class="text-xs text-slate-500">รายการสั่งซื้อ</p>
+                            <p class="font-bold text-slate-800 text-lg" id="stat-orders">0</p>
+                        </div>
+                        <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-100">
+                            <i class="fa-solid fa-location-dot text-rose-500 text-xl mb-1"></i>
+                            <p class="text-xs text-slate-500">สถานที่จัดส่ง</p>
+                            <p class="font-bold text-slate-800 text-lg" id="stat-addresses">0</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </main>
+
+        <!-- Subtle Footer (Also serves as Mobile Key Rush trigger on version text) -->
+        <footer class="max-w-7xl w-full mx-auto px-4 py-6 text-center text-xs text-slate-400 border-t border-slate-200/70 mt-8">
+            <p>© 2026 ShopLaz E-Commerce Platform •
+                <button type="button" onclick="registerKeyRushHit()" class="hover:text-slate-600 transition select-none cursor-default" title="System Build">
+                    v2.4.0-secure
+                </button>
+            </p>
+        </footer>
+
+        <!-- Mobile Bottom Navigation Bar -->
+        <nav class="md:hidden fixed bottom-0 left-0 right-0 bg-white border-t border-slate-200 z-40 px-2 py-1.5 flex justify-around items-center shadow-[0_-4px_12px_rgba(0,0,0,0.04)]">
+            <button onclick="navigateTo('home')" id="mob-nav-home" class="flex flex-col items-center p-2 text-brand-600">
+                <i class="fa-solid fa-house text-lg"></i>
+                <span class="text-[11px] font-medium mt-0.5">หน้าหลัก</span>
+            </button>
+            <button onclick="openCartModal()" class="flex flex-col items-center p-2 text-slate-500 relative">
+                <i class="fa-solid fa-cart-shopping text-lg"></i>
+                <span id="mob-cart-badge" class="hidden absolute top-1 right-1 bg-brand-600 text-white text-[10px] font-bold min-w-[16px] h-4 px-1 rounded-full flex items-center justify-center">0</span>
+                <span class="text-[11px] font-medium mt-0.5">ตะกร้า</span>
+            </button>
+            <button onclick="navigateTo('orders')" id="mob-nav-orders" class="flex flex-col items-center p-2 text-slate-500">
+                <i class="fa-solid fa-box text-lg"></i>
+                <span class="text-[11px] font-medium mt-0.5">คำสั่งซื้อ</span>
+            </button>
+            <button onclick="navigateTo('profile')" id="mob-nav-profile" class="flex flex-col items-center p-2 text-slate-500">
+                <i class="fa-solid fa-user text-lg"></i>
+                <span class="text-[11px] font-medium mt-0.5">ฉัน</span>
+            </button>
+        </nav>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- STEP 2 MODAL: PRODUCT DETAILS                             -->
+    <!-- ========================================================= -->
+    <div id="product-modal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center p-3 sm:p-4">
+        <div class="bg-white rounded-3xl max-w-2xl w-full max-h-[90vh] overflow-y-auto shadow-2xl animate-slide-up">
+            <div class="sticky top-0 bg-white/95 backdrop-blur px-5 py-3.5 border-b border-slate-100 flex items-center justify-between z-10">
+                <span class="font-bold text-slate-800 text-sm">รายละเอียดสินค้า</span>
+                <button onclick="closeModal('product-modal')" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <div id="product-modal-body" class="p-5 sm:p-6">
+                <!-- Populated dynamically -->
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- CART DRAWER / MODAL                                       -->
+    <!-- ========================================================= -->
+    <div id="cart-modal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm hidden justify-end">
+        <div class="bg-white w-full max-w-md h-full flex flex-col shadow-2xl animate-slide-up">
+            <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+                <h3 class="font-bold text-lg text-slate-800 flex items-center gap-2">
+                    <i class="fa-solid fa-cart-shopping text-brand-500"></i>
+                    ตะกร้าสินค้า
+                </h3>
+                <button onclick="closeModal('cart-modal')" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <div id="cart-items-container" class="flex-1 overflow-y-auto p-4 space-y-3">
+                <!-- Cart items -->
+            </div>
+            <div class="p-5 border-t border-slate-100 bg-slate-50 space-y-3">
+                <div class="flex justify-between text-sm text-slate-600">
+                    <span>ยอดรวมสินค้า</span>
+                    <span id="cart-subtotal" class="font-semibold text-slate-800">฿0</span>
+                </div>
+                <div class="flex justify-between text-sm text-slate-600">
+                    <span>ค่าจัดส่ง <span class="text-xs text-emerald-600">(ฟรีเมื่อครบ ฿500)</span></span>
+                    <span id="cart-shipping" class="font-semibold text-slate-800">฿0</span>
+                </div>
+                <div class="flex justify-between text-base font-bold text-slate-900 pt-2 border-t border-slate-200">
+                    <span>ยอดชำระสุทธิ</span>
+                    <span id="cart-total" class="text-brand-600 text-xl">฿0</span>
+                </div>
+                <button id="btn-go-checkout" onclick="openCheckoutModal()" class="w-full py-3.5 rounded-xl brand-gradient text-white font-semibold shadow-lg shadow-brand-500/25 hover:opacity-95 transition disabled:opacity-40">
+                    ดำเนินการสั่งซื้อสินค้า
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- STEP 3, 4, 5 MODAL: CHECKOUT (ADDRESS -> CONFIRM -> PAY)  -->
+    <!-- ========================================================= -->
+    <div id="checkout-modal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center p-3 sm:p-4">
+        <div class="bg-white rounded-3xl max-w-2xl w-full max-h-[92vh] overflow-y-auto shadow-2xl animate-slide-up">
+            <!-- Header -->
+            <div class="sticky top-0 bg-white/95 backdrop-blur px-5 py-4 border-b border-slate-100 flex items-center justify-between z-10">
+                <h3 class="font-bold text-slate-800 flex items-center gap-2">
+                    <i class="fa-solid fa-bag-shopping text-brand-500"></i>
+                    ยืนยันการสั่งซื้อและชำระเงิน
+                </h3>
+                <button onclick="closeModal('checkout-modal')" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <div class="p-5 sm:p-6 space-y-6">
+                <!-- Step 3: Delivery Location -->
+                <div class="space-y-3">
+                    <div class="flex items-center justify-between">
+                        <h4 class="font-bold text-sm text-slate-800 flex items-center gap-2">
+                            <span class="w-6 h-6 rounded-full bg-brand-100 text-brand-600 flex items-center justify-center text-xs font-bold">1</span>
+                            สถานที่จัดส่งสินค้า
+                        </h4>
+                        <button onclick="openAddressModal(true)" class="text-xs text-brand-600 font-semibold hover:underline">
+                            + เพิ่ม/แก้ไขที่อยู่
+                        </button>
+                    </div>
+                    <div id="checkout-address-selector" class="space-y-2">
+                        <!-- Address radio cards -->
+                    </div>
+                </div>
+
+                <!-- Step 4: Order Summary -->
+                <div class="space-y-3">
+                    <h4 class="font-bold text-sm text-slate-800 flex items-center gap-2">
+                        <span class="w-6 h-6 rounded-full bg-brand-100 text-brand-600 flex items-center justify-center text-xs font-bold">2</span>
+                        ตรวจสอบรายการสินค้า
+                    </h4>
+                    <div id="checkout-items-summary" class="bg-slate-50 rounded-2xl p-4 space-y-2.5 border border-slate-100 max-h-48 overflow-y-auto">
+                        <!-- Items summary -->
+                    </div>
+                </div>
+
+                <!-- Step 5: Payment Method -->
+                <div class="space-y-3">
+                    <h4 class="font-bold text-sm text-slate-800 flex items-center gap-2">
+                        <span class="w-6 h-6 rounded-full bg-brand-100 text-brand-600 flex items-center justify-center text-xs font-bold">3</span>
+                        เลือกวิธีชำระเงิน
+                    </h4>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                        <label class="cursor-pointer">
+                            <input type="radio" name="payment-method" value="promptpay" checked onchange="togglePaymentDetails('promptpay')" class="peer hidden">
+                            <div class="p-3.5 rounded-xl border-2 border-slate-200 peer-checked:border-brand-500 peer-checked:bg-brand-50/50 transition text-center">
+                                <i class="fa-solid fa-qrcode text-xl text-indigo-600 mb-1"></i>
+                                <p class="text-xs font-semibold text-slate-800">พร้อมเพย์ QR</p>
+                            </div>
+                        </label>
+                        <label class="cursor-pointer">
+                            <input type="radio" name="payment-method" value="card" onchange="togglePaymentDetails('card')" class="peer hidden">
+                            <div class="p-3.5 rounded-xl border-2 border-slate-200 peer-checked:border-brand-500 peer-checked:bg-brand-50/50 transition text-center">
+                                <i class="fa-regular fa-credit-card text-xl text-brand-500 mb-1"></i>
+                                <p class="text-xs font-semibold text-slate-800">บัตรเครดิต/เดบิต</p>
+                            </div>
+                        </label>
+                        <label class="cursor-pointer">
+                            <input type="radio" name="payment-method" value="cod" onchange="togglePaymentDetails('cod')" class="peer hidden">
+                            <div class="p-3.5 rounded-xl border-2 border-slate-200 peer-checked:border-brand-500 peer-checked:bg-brand-50/50 transition text-center">
+                                <i class="fa-solid fa-truck-fast text-xl text-emerald-600 mb-1"></i>
+                                <p class="text-xs font-semibold text-slate-800">เก็บเงินปลายทาง</p>
+                            </div>
+                        </label>
+                    </div>
+
+                    <!-- Dynamic Payment Detail Box -->
+                    <div id="payment-detail-promptpay" class="p-4 rounded-2xl bg-indigo-50/70 border border-indigo-100 flex flex-col sm:flex-row items-center gap-4">
+                        <div class="bg-white p-2.5 rounded-xl shadow-sm shrink-0">
+                            <!-- Inline SVG QR Code Illustration -->
+                            <svg width="88" height="88" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                <rect width="100" height="100" rx="8" fill="#ffffff"/>
+                                <rect x="10" y="10" width="26" height="26" rx="3" stroke="#1a237e" stroke-width="6"/>
+                                <rect x="18" y="18" width="10" height="10" fill="#1a237e"/>
+                                <rect x="64" y="10" width="26" height="26" rx="3" stroke="#1a237e" stroke-width="6"/>
+                                <rect x="72" y="18" width="10" height="10" fill="#1a237e"/>
+                                <rect x="10" y="64" width="26" height="26" rx="3" stroke="#1a237e" stroke-width="6"/>
+                                <rect x="18" y="72" width="10" height="10" fill="#1a237e"/>
+                                <rect x="46" y="12" width="8" height="8" fill="#1a237e"/>
+                                <rect x="46" y="28" width="8" height="14" fill="#1a237e"/>
+                                <rect x="46" y="48" width="14" height="14" fill="#f94d1c"/>
+                                <rect x="68" y="48" width="8" height="8" fill="#1a237e"/>
+                                <rect x="82" y="48" width="8" height="20" fill="#1a237e"/>
+                                <rect x="46" y="72" width="16" height="8" fill="#1a237e"/>
+                                <rect x="68" y="64" width="8" height="26" fill="#1a237e"/>
+                                <rect x="82" y="78" width="8" height="12" fill="#1a237e"/>
+                            </svg>
+                        </div>
+                        <div class="text-xs sm:text-sm text-indigo-900 space-y-1 text-center sm:text-left">
+                            <p class="font-bold">Thai QR Payment (พร้อมเพย์)</p>
+                            <p class="text-indigo-700/80">สแกน QR เพื่อชำระเงินทันที ระบบจะตรวจสอบยอดอัตโนมัติเมื่อกดปุ่มยืนยัน</p>
+                        </div>
+                    </div>
+
+                    <div id="payment-detail-card" class="hidden p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
+                        <input type="text" id="card-number" placeholder="หมายเลขบัตร 16 หลัก (เช่น 4111-xxxx-xxxx-4242)" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white outline-none focus:border-brand-500">
+                        <div class="grid grid-cols-2 gap-3">
+                            <input type="text" id="card-exp" placeholder="ดด/ปป (MM/YY)" class="px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white outline-none focus:border-brand-500">
+                            <input type="password" id="card-cvv" placeholder="CVV" maxlength="4" class="px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white outline-none focus:border-brand-500">
+                        </div>
+                    </div>
+
+                    <div id="payment-detail-cod" class="hidden p-4 rounded-2xl bg-emerald-50 border border-emerald-100 text-xs sm:text-sm text-emerald-800">
+                        <i class="fa-solid fa-circle-check mr-1.5"></i>
+                        ชำระเงินสดหรือสแกนจ่ายกับพนักงานจัดส่งเมื่อได้รับสินค้าถึงหน้าบ้าน
+                    </div>
+                </div>
+
+                <!-- Totals & Confirm Button -->
+                <div class="pt-4 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-4">
+                    <div>
+                        <p class="text-xs text-slate-500">ยอดชำระทั้งหมด</p>
+                        <p id="checkout-grand-total" class="text-2xl font-bold text-brand-600">฿0</p>
+                    </div>
+                    <button onclick="confirmOrderAndPay()" class="w-full sm:w-auto px-8 py-3.5 rounded-xl brand-gradient text-white font-semibold shadow-lg shadow-brand-500/30 hover:opacity-95 transition flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-shield-check"></i>
+                        ยืนยันคำสั่งซื้อและชำระเงิน
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- ADD DELIVERY ADDRESS MODAL                                -->
+    <!-- ========================================================= -->
+    <div id="address-modal" class="fixed inset-0 z-[60] bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full shadow-2xl animate-slide-up overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+                <h3 class="font-bold text-slate-800">เพิ่มสถานที่จัดส่งสินค้า</h3>
+                <button onclick="closeModal('address-modal')" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <form id="address-form" onsubmit="saveNewAddress(event)" class="p-5 space-y-3.5">
+                <button type="button" onclick="detectCurrentLocation()" class="w-full py-2.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-semibold flex items-center justify-center gap-2 transition">
+                    <i class="fa-solid fa-location-crosshairs"></i>
+                    ดึงพิกัดตำแหน่งปัจจุบันของฉัน (GPS)
+                </button>
+                <div>
+                    <label class="block text-xs font-medium text-slate-600 mb-1">ชื่อผู้รับ</label>
+                    <input type="text" id="addr-recipient" required placeholder="ชื่อ-นามสกุลผู้รับพัสดุ" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:border-brand-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-slate-600 mb-1">เบอร์โทรศัพท์ติดต่อ</label>
+                    <input type="tel" id="addr-phone" required placeholder="08x-xxx-xxxx" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:border-brand-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-slate-600 mb-1">รายละเอียดที่อยู่ (บ้านเลขที่, ซอย, ถนน, แขวง/ตำบล)</label>
+                    <textarea id="addr-detail" required rows="2" placeholder="99/12 หมู่บ้านสุขใจ ถ.แจ้งวัฒนะ ปากเกร็ด นนทบุรี 11120" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:border-brand-500"></textarea>
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-slate-600 mb-1">ป้ายกำกับสถานที่</label>
+                    <div class="flex gap-2">
+                        <label class="flex-1 cursor-pointer">
+                            <input type="radio" name="addr-tag" value="บ้าน" checked class="peer hidden">
+                            <div class="py-2 text-center rounded-xl border border-slate-200 peer-checked:border-brand-500 peer-checked:bg-brand-50 text-xs font-medium">🏠 บ้าน</div>
+                        </label>
+                        <label class="flex-1 cursor-pointer">
+                            <input type="radio" name="addr-tag" value="ที่ทำงาน" class="peer hidden">
+                            <div class="py-2 text-center rounded-xl border border-slate-200 peer-checked:border-brand-500 peer-checked:bg-brand-50 text-xs font-medium">🏢 ที่ทำงาน</div>
+                        </label>
+                    </div>
+                </div>
+                <button type="submit" class="w-full py-3 rounded-xl brand-gradient text-white font-semibold text-sm shadow-md hover:opacity-95 transition">
+                    บันทึกสถานที่จัดส่ง
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- HIDDEN DATABASE & APP CONNECTOR (UNLOCKED VIA KEY RUSH)   -->
+    <!-- ========================================================= -->
+    <div id="hidden-connector-modal" class="fixed inset-0 z-[90] bg-slate-950/85 backdrop-blur-md hidden items-center justify-center p-3 sm:p-4">
+        <div class="bg-slate-900 text-slate-100 border border-emerald-500/40 rounded-3xl max-w-2xl w-full max-h-[92vh] overflow-y-auto shadow-[0_0_50px_rgba(16,185,129,0.2)] animate-slide-up">
+            <!-- Stealth Header -->
+            <div class="px-6 py-4 border-b border-slate-800 flex items-center justify-between bg-slate-950/60">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-emerald-400 rush-glow">
+                        <i class="fa-solid fa-plug-circle-bolt text-lg"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-mono font-bold text-emerald-400 text-sm sm:text-base tracking-wide">HIDDEN DB & APP CONNECTOR</h3>
+                        <p class="text-[11px] text-slate-400 font-mono">Unlocked via Key Rush Protocol • Stealth Mode Active</p>
+                    </div>
+                </div>
+                <button onclick="lockHiddenConnector()" class="px-3 py-1.5 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 border border-rose-500/30 text-xs font-mono flex items-center gap-1.5 transition">
+                    <i class="fa-solid fa-lock"></i> ซ่อน/ล็อก
+                </button>
+            </div>
+
+            <div class="p-6 space-y-5">
+                <!-- Connector Configuration Form -->
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-xs font-mono text-emerald-300 mb-1.5">
+                            <i class="fa-solid fa-link mr-1"></i> API / DATABASE ENDPOINT LINK
+                        </label>
+                        <input type="url" id="conn-link" placeholder="https://api.your-app-bridge.com/v1/shoplaz-sync"
+                            class="w-full px-4 py-3 rounded-xl bg-slate-950 border border-slate-700 focus:border-emerald-500 text-emerald-100 font-mono text-xs sm:text-sm outline-none">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-mono text-emerald-300 mb-1.5">
+                            <i class="fa-solid fa-key mr-1"></i> AUTHENTICATION TOKEN (BEARER / SECRET)
+                        </label>
+                        <div class="flex gap-2">
+                            <div class="relative flex-1">
+                                <input type="password" id="conn-token" placeholder="sk_live_xxxxxxxxxxxxxxxxxxxxxxxx"
+                                    class="w-full pl-4 pr-10 py-3 rounded-xl bg-slate-950 border border-slate-700 focus:border-emerald-500 text-amber-200 font-mono text-xs sm:text-sm outline-none">
+                                <button type="button" onclick="toggleTokenVisibility()" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white">
+                                    <i id="token-eye-icon" class="fa-regular fa-eye"></i>
+                                </button>
+                            </div>
+                            <button type="button" onclick="copyConnectorToken()" class="px-3.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-mono" title="คัดลอก Token">
+                                <i class="fa-regular fa-copy"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Auto-Sync Toggle -->
+                    <div class="flex items-center justify-between p-3.5 rounded-xl bg-slate-800/60 border border-slate-700/70">
+                        <div>
+                            <p class="text-xs font-semibold text-white">ซิงค์คำสั่งซื้อและข้อมูลอัตโนมัติไปยัง Link</p>
+                            <p class="text-[11px] text-slate-400">ส่ง Webhook Payload พร้อม Authorization Token ทุกครั้งที่มีการสั่งซื้อ</p>
+                        </div>
+                        <label class="relative inline-flex items-center cursor-pointer">
+                            <input type="checkbox" id="conn-autosync" class="sr-only peer" checked>
+                            <div class="w-11 h-6 bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-emerald-500"></div>
+                        </label>
+                    </div>
+
+                    <!-- Action Buttons -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <button type="button" onclick="saveConnectorConfig()" class="py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-mono text-xs sm:text-sm font-bold transition flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-floppy-disk"></i> บันทึกการเชื่อมต่อ
+                        </button>
+                        <button type="button" onclick="testExternalConnection()" class="py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-mono text-xs sm:text-sm font-bold transition flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-satellite-dish"></i> ทดสอบส่งข้อมูล (Test Ping)
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Live Database Inspector -->
+                <div class="space-y-2 pt-3 border-t border-slate-800">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-mono text-slate-400">LIVE DATABASE SNAPSHOT</span>
+                        <div class="flex gap-1.5">
+                            <button onclick="inspectTable('users')" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] font-mono text-sky-300">users</button>
+                            <button onclick="inspectTable('products')" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] font-mono text-amber-300">products</button>
+                            <button onclick="inspectTable('orders')" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] font-mono text-emerald-300">orders</button>
+                            <button onclick="inspectTable('addresses')" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] font-mono text-rose-300">addresses</button>
+                        </div>
+                    </div>
+                    <pre id="db-inspector-output" class="bg-slate-950 border border-slate-800 rounded-xl p-3.5 text-[11px] font-mono text-emerald-300 overflow-x-auto max-h-44 leading-relaxed">เลือกตารางด้านบนเพื่อตรวจสอบข้อมูลในฐานข้อมูล...</pre>
+                </div>
+
+                <!-- Connection Log Console -->
+                <div class="bg-black/60 border border-slate-800 rounded-xl p-3 font-mono text-[11px] text-slate-300 max-h-28 overflow-y-auto space-y-1" id="connector-logs">
+                    <div class="text-emerald-400">[SYSTEM] Hidden DB Connector initialized in stealth mode.</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- APPLICATION LOGIC & CLOUD DATABASE MODULE                 -->
+    <!-- ========================================================= -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, getDoc, collection, onSnapshot, addDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // ==========================================
+        // 1. CLOUD DATABASE & STATE INITIALIZATION
+        // ==========================================
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'shoplaz-default';
+        let db = null;
+        let auth = null;
+        let cloudUser = null;
+        let useCloudDB = false;
+
+        // Default Product Catalog (Seed Data)
+        const DEFAULT_PRODUCTS = [
+            {
+                id: 'p1',
+                name: 'หูฟังไร้สาย Pro Max ANC ตัดเสียงรบกวน',
+                category: 'อิเล็กทรอนิกส์',
+                price: 1290,
+                originalPrice: 2490,
+                rating: 4.9,
+                sold: 3420,
+                stock: 48,
+                badge: 'Mall',
+                icon: 'fa-headphones',
+                color: 'from-indigo-500 to-purple-600',
+                description: 'หูฟังบลูทูธ 5.3 พร้อมระบบตัดเสียงรบกวน Active Noise Cancellation แบตเตอรี่ใช้งานต่อเนื่อง 36 ชั่วโมง กันน้ำระดับ IPX5 เสียงเบสแน่นคมชัด'
+            },
+            {
+                id: 'p2',
+                name: 'สมาร์ทวอทช์ FitPulse Ultra จอ AMOLED',
+                category: 'อิเล็กทรอนิกส์',
+                price: 1890,
+                originalPrice: 3200,
+                rating: 4.8,
+                sold: 1850,
+                stock: 25,
+                badge: 'Flash Sale',
+                icon: 'fa-clock',
+                color: 'from-slate-700 to-slate-900',
+                description: 'นาฬิกาอัจฉริยะวัดอัตราการเต้นหัวใจ ออกซิเจนในเลือด โหมดออกกำลังกายกว่า 100 ชนิด รับสายโทรเข้าออกผ่านบลูทูธได้ทันที'
+            },
+            {
+                id: 'p3',
+                name: 'เสื้อยืด Oversize ผ้าคอตตอน 100% พรีเมียม',
+                category: 'แฟชั่น',
+                price: 259,
+                originalPrice: 490,
+                rating: 4.7,
+                sold: 8910,
+                stock: 120,
+                badge: 'ขายดี',
+                icon: 'fa-shirt',
+                color: 'from-orange-400 to-rose-500',
+                description: 'ผ้าฝ้าย Combed Cotton 100% ระบายอากาศดีเยี่ยม ทรงสวยไม่ต้องรีด สวมใส่สบายได้ทุกวัน มีครบทุกไซส์ M-XXL'
+            },
+            {
+                id: 'p4',
+                name: 'เครื่องชงกาแฟเอสเปรสโซ่ขนาดพกพา 20 บาร์',
+                category: 'ของใช้ในบ้าน',
+                price: 1590,
+                originalPrice: 2590,
+                rating: 4.9,
+                sold: 960,
+                stock: 19,
+                badge: 'Mall',
+                icon: 'fa-mug-hot',
+                color: 'from-amber-600 to-orange-800',
+                description: 'ชงกาแฟสดรสชาติเข้มข้นได้ทุกที่ รองรับทั้งแคปซูลและผงกาแฟบด ชาร์จไฟผ่านพอร์ต USB-C สะดวกพกพาไปแคมป์ปิ้งหรือออฟฟิศ'
+            },
+            {
+                id: 'p5',
+                name: 'เซรั่มวิตามินซีเข้มข้น 15% ผิวกระจ่างใส',
+                category: 'ความงาม',
+                price: 390,
+                originalPrice: 690,
+                rating: 4.8,
+                sold: 5240,
+                stock: 75,
+                badge: 'Flash Sale',
+                icon: 'fa-pump-soap',
+                color: 'from-amber-400 to-yellow-500',
+                description: 'ช่วยลดเลือนจุดด่างดำและรอยสิว ผสานไฮยาลูรอนิกช่วยเติมความชุ่มชื้น อ่อนโยนต่อผิวแพ้ง่าย ปราศจากพาราเบนและแอลกอฮอล์'
+            },
+            {
+                id: 'p6',
+                name: 'กระเป๋าเป้โน้ตบุ๊กกันน้ำ 15.6 นิ้ว สไตล์มินิมอล',
+                category: 'แฟชั่น',
+                price: 590,
+                originalPrice: 1190,
+                rating: 4.8,
+                sold: 2130,
+                stock: 34,
+                badge: 'ส่งฟรี',
+                icon: 'fa-briefcase',
+                color: 'from-teal-500 to-emerald-600',
+                description: 'วัสดุผ้า Oxford กันละอองน้ำ ช่องบุกันกระแทกสำหรับแล็ปท็อปโดยเฉพาะ มีช่องเสียบสายชาร์จ USB ด้านข้าง น้ำหนักเบา'
+            },
+            {
+                id: 'p7',
+                name: 'หม้อทอดไร้น้ำมันดิจิทัล 5.5 ลิตร หน้าจอสัมผัส',
+                category: 'ของใช้ในบ้าน',
+                price: 1190,
+                originalPrice: 2290,
+                rating: 4.9,
+                sold: 4120,
+                stock: 22,
+                badge: 'Mall',
+                icon: 'fa-utensils',
+                color: 'from-rose-500 to-pink-600',
+                description: 'ลมร้อนหมุนเวียน 360 องศา ทำอาหารกรอบนอกนุ่มในโดยไม่ใช้น้ำมัน ตะกร้าเคลือบสารกันติดถอดล้างง่าย มี 8 โปรแกรมอัตโนมัติ'
+            },
+            {
+                id: 'p8',
+                name: 'ชุดขนมกราโนล่าธัญพืชอบกรอบ รสช็อกโกแลต (3 ห่อ)',
+                category: 'อาหารและเครื่องดื่ม',
+                price: 299,
+                originalPrice: 450,
+                rating: 4.7,
+                sold: 3180,
+                stock: 90,
+                badge: 'คุ้มสุด',
+                icon: 'fa-cookie-bite',
+                color: 'from-emerald-500 to-green-700',
+                description: 'ข้าวโอ๊ตเต็มเมล็ดผสมอัลมอนด์และดาร์กช็อกโกแลตแท้ หวานน้อย ไฟเบอร์สูง เหมาะสำหรับมื้อเช้าหรือของว่างเพื่อสุขภาพ'
+            }
+        ];
+
+        // In-Memory Application State (Synced with Cloud DB when available)
+        const state = {
+            currentUser: null,
+            products: [...DEFAULT_PRODUCTS],
+            cart: [],
+            addresses: [],
+            orders: [],
+            selectedCategory: 'ทั้งหมด',
+            searchQuery: '',
+            selectedCheckoutAddressId: null,
+            connector: {
+                link: '',
+                token: '',
+                autoSync: true
+            }
+        };
+
+        // Initialize Cloud Database safely (Strict Auth First - Rule 3)
+        async function initCloudBackend() {
+            try {
+                if (typeof __firebase_config !== 'undefined' && __firebase_config) {
+                    const firebaseConfig = JSON.parse(__firebase_config);
+                    const app = initializeApp(firebaseConfig);
+                    db = getFirestore(app);
+                    auth = getAuth(app);
+
+                    if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                        await signInWithCustomToken(auth, __initial_auth_token);
+                    } else {
+                        await signInAnonymously(auth);
+                    }
+
+                    cloudUser = auth.currentUser;
+                    if (cloudUser) {
+                        useCloudDB = true;
+                        logConnector('[CLOUD] Connected to secure database backend.');
+                        subscribeToCloudData();
+                    }
+                }
+            } catch (err) {
+                console.warn('Running in local session mode:', err.message);
+                useCloudDB = false;
+            }
+        }
+
+        // Subscribe to Cloud Collections (Strict Paths Rule 1 & Simple Queries Rule 2)
+        function subscribeToCloudData() {
+            if (!useCloudDB || !cloudUser) return;
+            const uid = cloudUser.uid;
+
+            // 1. User Addresses
+            const addrCol = collection(db, 'artifacts', appId, 'users', uid, 'addresses');
+            onSnapshot(addrCol, (snap) => {
+                const loaded = [];
+                snap.forEach(d => loaded.push({ id: d.id, ...d.data() }));
+                if (loaded.length > 0) {
+                    state.addresses = loaded;
+                    if (!state.selectedCheckoutAddressId) state.selectedCheckoutAddressId = loaded[0].id;
+                    updateAddressUI();
+                    updateStats();
+                }
+            }, (err) => console.warn('Address sync warning:', err.message));
+
+            // 2. User Orders
+            const ordersCol = collection(db, 'artifacts', appId, 'users', uid, 'orders');
+            onSnapshot(ordersCol, (snap) => {
+                const loaded = [];
+                snap.forEach(d => loaded.push({ id: d.id, ...d.data() }));
+                // Sort in JS memory (Rule 2: No Firestore orderBy)
+                loaded.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+                state.orders = loaded;
+                renderOrders();
+                updateStats();
+            }, (err) => console.warn('Orders sync warning:', err.message));
+
+            // 3. Hidden Connector Settings
+            const connDoc = doc(db, 'artifacts', appId, 'users', uid, 'connector', 'config');
+            getDoc(connDoc).then((snap) => {
+                if (snap.exists()) {
+                    const data = snap.data();
+                    state.connector = { ...state.connector, ...data };
+                    document.getElementById('conn-link').value = state.connector.link || '';
+                    document.getElementById('conn-token').value = state.connector.token || '';
+                    document.getElementById('conn-autosync').checked = !!state.connector.autoSync;
+                }
+            }).catch(() => {});
+        }
+
+        // ==========================================
+        // 2. UI UTILITIES & TOASTS
+        // ==========================================
+        window.showToast = function(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const colors = {
+                success: 'bg-emerald-600 text-white',
+                error: 'bg-rose-600 text-white',
+                info: 'bg-slate-800 text-white',
+                warning: 'bg-amber-500 text-slate-900'
+            };
+            const icons = {
+                success: 'fa-circle-check',
+                error: 'fa-circle-exclamation',
+                info: 'fa-circle-info',
+                warning: 'fa-bolt'
+            };
+            const toast = document.createElement('div');
+            toast.className = `${colors[type] || colors.info} px-4 py-3 rounded-2xl shadow-xl flex items-center gap-2.5 text-sm font-medium pointer-events-auto animate-slide-up`;
+            toast.innerHTML = `<i class="fa-solid ${icons[type] || icons.info}"></i><span>${message}</span>`;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transition = 'opacity 0.3s';
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        };
+
+        window.closeModal = function(id) {
+            const el = document.getElementById(id);
+            el.classList.add('hidden');
+            el.classList.remove('flex');
+        };
+
+        function openModal(id) {
+            const el = document.getElementById(id);
+            el.classList.remove('hidden');
+            el.classList.add('flex');
+        }
+
+        function formatPrice(num) {
+            return '฿' + Number(num).toLocaleString('th-TH');
+        }
+
+        // ==========================================
+        // 3. AUTHENTICATION (LOGIN / REGISTER)
+        // ==========================================
+        window.switchAuthTab = function(tab) {
+            const isLogin = tab === 'login';
+            document.getElementById('login-form').classList.toggle('hidden', !isLogin);
+            document.getElementById('register-form').classList.toggle('hidden', isLogin);
+            document.getElementById('tab-login').className = isLogin
+                ? 'flex-1 py-3.5 text-sm font-semibold text-brand-600 border-b-2 border-brand-600 transition'
+                : 'flex-1 py-3.5 text-sm font-medium text-slate-500 hover:text-slate-800 transition';
+            document.getElementById('tab-register').className = !isLogin
+                ? 'flex-1 py-3.5 text-sm font-semibold text-brand-600 border-b-2 border-brand-600 transition'
+                : 'flex-1 py-3.5 text-sm font-medium text-slate-500 hover:text-slate-800 transition';
+        };
+
+        async function completeUserSignIn(userObj) {
+            state.currentUser = userObj;
+
+            // Seed a default sample address if none exists yet
+            if (state.addresses.length === 0) {
+                const defaultAddr = {
+                    id: 'addr-default-1',
+                    recipient: userObj.name,
+                    phone: userObj.phone || '089-123-4567',
+                    detail: '99/88 ถนนแจ้งวัฒนะ อำเภอปากเกร็ด จังหวัดนนทบุรี 11120',
+                    tag: 'บ้าน'
+                };
+                state.addresses.push(defaultAddr);
+                state.selectedCheckoutAddressId = defaultAddr.id;
+            }
+
+            // Persist user profile to Cloud DB if active
+            if (useCloudDB && cloudUser) {
+                try {
+                    await setDoc(doc(db, 'artifacts', appId, 'users', cloudUser.uid, 'profile', 'info'), {
+                        ...userObj,
+                        lastLogin: Date.now()
+                    });
+                } catch (e) { console.warn('Profile sync skipped:', e.message); }
+            }
+
+            // Populate UI
+            document.getElementById('header-username').textContent = userObj.name;
+            document.getElementById('profile-name').textContent = userObj.name;
+            document.getElementById('profile-email').textContent = userObj.email;
+            document.getElementById('profile-phone').textContent = userObj.phone || 'ไม่ระบุ';
+            document.getElementById('profile-avatar').textContent = userObj.name.charAt(0).toUpperCase();
+
+            document.getElementById('auth-screen').classList.add('hidden');
+            document.getElementById('app-shell').classList.remove('hidden');
+
+            renderCategories();
+            renderProducts();
+            updateCartUI();
+            updateAddressUI();
+            renderOrders();
+            updateStats();
+            showToast(`ยินดีต้อนรับคุณ ${userObj.name}!`, 'success');
+        }
+
+        window.handleLogin = function(e) {
+            e.preventDefault();
+            const email = document.getElementById('login-email').value.trim();
+            const nameFromEmail = email.includes('@') ? email.split('@')[0] : email;
+            completeUserSignIn({
+                id: 'usr-' + Date.now(),
+                name: nameFromEmail,
+                email: email,
+                phone: '081-234-5678'
+            });
+        };
+
+        window.handleRegister = function(e) {
+            e.preventDefault();
+            const name = document.getElementById('reg-name').value.trim();
+            const email = document.getElementById('reg-email').value.trim();
+            const phone = document.getElementById('reg-phone').value.trim();
+            completeUserSignIn({
+                id: 'usr-' + Date.now(),
+                name,
+                email,
+                phone
+            });
+        };
+
+        window.quickDemoLogin = function() {
+            completeUserSignIn({
+                id: 'usr-demo-01',
+                name: 'คุณสมชาย นักช้อป',
+                email: 'somchai@shoplaz.th',
+                phone: '089-999-8888'
+            });
+        };
+
+        window.handleLogout = function() {
+            state.currentUser = null;
+            state.cart = [];
+            document.getElementById('app-shell').classList.add('hidden');
+            document.getElementById('auth-screen').classList.remove('hidden');
+            showToast('ออกจากระบบเรียบร้อยแล้ว', 'info');
+        };
+
+        // ==========================================
+        // 4. NAVIGATION
+        // ==========================================
+        window.navigateTo = function(view) {
+            ['home', 'orders', 'profile'].forEach(v => {
+                document.getElementById(`view-${v}`).classList.toggle('hidden', v !== view);
+                const mobBtn = document.getElementById(`mob-nav-${v}`);
+                if (mobBtn) {
+                    mobBtn.className = v === view
+                        ? 'flex flex-col items-center p-2 text-brand-600'
+                        : 'flex flex-col items-center p-2 text-slate-500';
+                }
+            });
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            if (view === 'orders') renderOrders();
+            if (view === 'profile') { updateAddressUI(); updateStats(); }
+        };
+
+        // ==========================================
+        // 5. STEP 1 & 2: SEARCH, BROWSE & PRODUCT DETAILS
+        // ==========================================
+        function renderCategories() {
+            const categories = ['ทั้งหมด', 'อิเล็กทรอนิกส์', 'แฟชั่น', 'ของใช้ในบ้าน', 'ความงาม', 'อาหารและเครื่องดื่ม'];
+            const container = document.getElementById('category-pills');
+            container.innerHTML = categories.map(cat => {
+                const active = state.selectedCategory === cat;
+                return `<button onclick="selectCategory('${cat}')" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-medium shrink-0 transition ${
+                    active ? 'bg-brand-600 text-white shadow-md shadow-brand-500/25' : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200/80'
+                }">${cat}</button>`;
+            }).join('');
+        }
+
+        window.selectCategory = function(cat) {
+            state.selectedCategory = cat;
+            renderCategories();
+            renderProducts();
+        };
+
+        window.handleSearch = function(query) {
+            state.searchQuery = query.trim().toLowerCase();
+            navigateTo('home');
+            renderProducts();
+        };
+
+        window.resetFilters = function() {
+            state.selectedCategory = 'ทั้งหมด';
+            state.searchQuery = '';
+            document.getElementById('search-input').value = '';
+            renderCategories();
+            renderProducts();
+        };
+
+        window.renderProducts = function() {
+            const sortBy = document.getElementById('sort-select').value;
+            let filtered = state.products.filter(p => {
+                const matchCat = state.selectedCategory === 'ทั้งหมด' || p.category === state.selectedCategory;
+                const matchSearch = !state.searchQuery ||
+                    p.name.toLowerCase().includes(state.searchQuery) ||
+                    p.category.toLowerCase().includes(state.searchQuery) ||
+                    p.description.toLowerCase().includes(state.searchQuery);
+                return matchCat && matchSearch;
+            });
+
+            if (sortBy === 'price-asc') filtered.sort((a, b) => a.price - b.price);
+            else if (sortBy === 'price-desc') filtered.sort((a, b) => b.price - a.price);
+            else if (sortBy === 'rating') filtered.sort((a, b) => b.rating - a.rating);
+            else filtered.sort((a, b) => b.sold - a.sold);
+
+            document.getElementById('product-count').textContent = `${filtered.length} รายการ`;
+            document.getElementById('product-list-title').textContent = state.searchQuery
+                ? `ผลการค้นหา "${state.searchQuery}"`
+                : (state.selectedCategory === 'ทั้งหมด' ? 'สินค้าแนะนำสำหรับคุณ' : `หมวดหมู่: ${state.selectedCategory}`);
+
+            const grid = document.getElementById('product-grid');
+            const empty = document.getElementById('empty-search');
+
+            if (filtered.length === 0) {
+                grid.innerHTML = '';
+                empty.classList.remove('hidden');
+                return;
+            }
+            empty.classList.add('hidden');
+
+            grid.innerHTML = filtered.map(p => {
+                const discount = Math.round(((p.originalPrice - p.price) / p.originalPrice) * 100);
+                return `
+                <div onclick="openProductDetail('${p.id}')" class="bg-white rounded-2xl overflow-hidden border border-slate-100 shadow-sm hover:shadow-lg hover:-translate-y-0.5 transition cursor-pointer flex flex-col group">
+                    <div class="h-36 sm:h-44 bg-gradient-to-br ${p.color} relative flex items-center justify-center p-4">
+                        <span class="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-md bg-white/95 text-brand-600 text-[10px] font-bold shadow-sm">${p.badge}</span>
+                        <span class="absolute top-2.5 right-2.5 px-2 py-0.5 rounded-md bg-amber-400 text-slate-900 text-[10px] font-bold">-${discount}%</span>
+                        <i class="fa-solid ${p.icon} text-5xl sm:text-6xl text-white/90 group-hover:scale-110 transition duration-300 drop-shadow-md"></i>
+                    </div>
+                    <div class="p-3.5 flex-1 flex flex-col justify-between">
+                        <div>
+                            <p class="text-[11px] text-slate-400 mb-0.5">${p.category}</p>
+                            <h4 class="text-xs sm:text-sm font-semibold text-slate-800 line-clamp-2 leading-snug">${p.name}</h4>
+                        </div>
+                        <div class="mt-3">
+                            <div class="flex items-baseline gap-1.5">
+                                <span class="text-base sm:text-lg font-bold text-brand-600">${formatPrice(p.price)}</span>
+                                <span class="text-[11px] text-slate-400 line-through">${formatPrice(p.originalPrice)}</span>
+                            </div>
+                            <div class="flex items-center justify-between text-[11px] text-slate-500 mt-1.5">
+                                <span class="flex items-center gap-1"><i class="fa-solid fa-star text-amber-400"></i>${p.rating}</span>
+                                <span>ขายแล้ว ${p.sold.toLocaleString()}</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>`;
+            }).join('');
+        };
+
+        // Step 2: Open Product Detail Modal
+        window.openProductDetail = function(productId) {
+            const p = state.products.find(item => item.id === productId);
+            if (!p) return;
+            const discount = Math.round(((p.originalPrice - p.price) / p.originalPrice) * 100);
+            const body = document.getElementById('product-modal-body');
+
+            body.innerHTML = `
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                    <div class="h-56 sm:h-full min-h-[220px] rounded-2xl bg-gradient-to-br ${p.color} flex items-center justify-center relative">
+                        <span class="absolute top-3 left-3 px-2.5 py-1 rounded-lg bg-white text-brand-600 text-xs font-bold shadow">${p.badge}</span>
+                        <i class="fa-solid ${p.icon} text-7xl text-white drop-shadow-lg"></i>
+                    </div>
+                    <div class="flex flex-col justify-between space-y-4">
+                        <div>
+                            <span class="text-xs font-medium text-indigo-600 bg-indigo-50 px-2.5 py-1 rounded-lg">${p.category}</span>
+                            <h3 class="text-lg sm:text-xl font-bold text-slate-900 mt-2 leading-snug">${p.name}</h3>
+                            <div class="flex items-center gap-3 text-xs text-slate-500 mt-2">
+                                <span class="text-amber-500 font-semibold"><i class="fa-solid fa-star mr-1"></i>${p.rating}</span>
+                                <span>•</span>
+                                <span>ขายแล้ว ${p.sold.toLocaleString()} ชิ้น</span>
+                                <span>•</span>
+                                <span class="text-emerald-600 font-medium">คลังเหลือ ${p.stock} ชิ้น</span>
+                            </div>
+                            <div class="mt-3 p-3 rounded-xl bg-brand-50/70 flex items-baseline gap-2.5">
+                                <span class="text-2xl font-bold text-brand-600">${formatPrice(p.price)}</span>
+                                <span class="text-sm text-slate-400 line-through">${formatPrice(p.originalPrice)}</span>
+                                <span class="text-xs font-bold text-white bg-brand-500 px-2 py-0.5 rounded-md">ลด ${discount}%</span>
+                            </div>
+                            <p class="text-sm text-slate-600 mt-3 leading-relaxed">${p.description}</p>
+                        </div>
+
+                        <div class="space-y-3 pt-2 border-t border-slate-100">
+                            <div class="flex items-center justify-between">
+                                <span class="text-sm font-medium text-slate-700">จำนวน</span>
+                                <div class="flex items-center border border-slate-200 rounded-xl overflow-hidden">
+                                    <button onclick="adjustDetailQty(-1)" class="px-3.5 py-1.5 bg-slate-50 hover:bg-slate-100 font-bold">-</button>
+                                    <input type="number" id="detail-qty" value="1" min="1" max="${p.stock}" class="w-12 text-center text-sm font-semibold outline-none" readonly>
+                                    <button onclick="adjustDetailQty(1, ${p.stock})" class="px-3.5 py-1.5 bg-slate-50 hover:bg-slate-100 font-bold">+</button>
+                                </div>
+                            </div>
+                            <div class="grid grid-cols-2 gap-2.5">
+                                <button onclick="addToCart('${p.id}', false)" class="py-3 rounded-xl border-2 border-brand-500 text-brand-600 font-semibold text-sm hover:bg-brand-50 transition flex items-center justify-center gap-1.5">
+                                    <i class="fa-solid fa-cart-plus"></i> ใส่ตะกร้า
+                                </button>
+                                <button onclick="addToCart('${p.id}', true)" class="py-3 rounded-xl brand-gradient text-white font-semibold text-sm shadow-md hover:opacity-95 transition">
+                                    ซื้อเลย
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>`;
+            openModal('product-modal');
+        };
+
+        window.adjustDetailQty = function(delta, max = 99) {
+            const input = document.getElementById('detail-qty');
+            let val = parseInt(input.value, 10) + delta;
+            if (val < 1) val = 1;
+            if (val > max) val = max;
+            input.value = val;
+        };
+
+        // ==========================================
+        // 6. SHOPPING CART
+        // ==========================================
+        window.addToCart = function(productId, buyNow = false) {
+            const p = state.products.find(x => x.id === productId);
+            const qtyInput = document.getElementById('detail-qty');
+            const qty = qtyInput ? parseInt(qtyInput.value, 10) : 1;
+
+            const existing = state.cart.find(c => c.productId === productId);
+            if (existing) {
+                existing.qty += qty;
+            } else {
+                state.cart.push({
+                    productId: p.id,
+                    name: p.name,
+                    price: p.price,
+                    icon: p.icon,
+                    color: p.color,
+                    qty: qty
+                });
+            }
+
+            updateCartUI();
+            closeModal('product-modal');
+
+            if (buyNow) {
+                openCheckoutModal();
+            } else {
+                showToast(`เพิ่ม "${p.name}" ลงตะกร้าแล้ว`, 'success');
+            }
+        };
+
+        function getCartTotals() {
+            const subtotal = state.cart.reduce((sum, item) => sum + (item.price * item.qty), 0);
+            const shipping = subtotal === 0 ? 0 : (subtotal >= 500 ? 0 : 45);
+            return { subtotal, shipping, total: subtotal + shipping };
+        }
+
+        function updateCartUI() {
+            const totalItems = state.cart.reduce((s, i) => s + i.qty, 0);
+            ['cart-badge', 'mob-cart-badge'].forEach(id => {
+                const el = document.getElementById(id);
+                el.textContent = totalItems;
+                el.classList.toggle('hidden', totalItems === 0);
+            });
+
+            const container = document.getElementById('cart-items-container');
+            if (state.cart.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-14 text-slate-400">
+                        <i class="fa-solid fa-cart-arrow-down text-4xl mb-3 text-slate-300"></i>
+                        <p class="text-sm font-medium text-slate-600">ตะกร้าสินค้าของคุณยังว่างอยู่</p>
+                        <p class="text-xs mt-1">เลือกช้อปสินค้าที่ถูกใจได้เลย</p>
+                    </div>`;
+            } else {
+                container.innerHTML = state.cart.map(item => `
+                    <div class="flex items-center gap-3 p-3 rounded-2xl bg-slate-50 border border-slate-100">
+                        <div class="w-14 h-14 rounded-xl bg-gradient-to-br ${item.color} flex items-center justify-center shrink-0">
+                            <i class="fa-solid ${item.icon} text-white text-xl"></i>
+                        </div>
+                        <div class="flex-1 min-w-0">
+                            <p class="text-xs sm:text-sm font-semibold text-slate-800 truncate">${item.name}</p>
+                            <p class="text-sm font-bold text-brand-600 mt-0.5">${formatPrice(item.price)}</p>
+                            <div class="flex items-center gap-2 mt-1.5">
+                                <button onclick="updateCartItemQty('${item.productId}', -1)" class="w-6 h-6 rounded-lg bg-white border border-slate-200 text-xs font-bold">-</button>
+                                <span class="text-xs font-semibold w-5 text-center">${item.qty}</span>
+                                <button onclick="updateCartItemQty('${item.productId}', 1)" class="w-6 h-6 rounded-lg bg-white border border-slate-200 text-xs font-bold">+</button>
+                            </div>
+                        </div>
+                        <button onclick="removeCartItem('${item.productId}')" class="p-2 text-slate-400 hover:text-rose-500">
+                            <i class="fa-regular fa-trash-can"></i>
+                        </button>
+                    </div>
+                `).join('');
+            }
+
+            const { subtotal, shipping, total } = getCartTotals();
+            document.getElementById('cart-subtotal').textContent = formatPrice(subtotal);
+            document.getElementById('cart-shipping').textContent = shipping === 0 && subtotal > 0 ? 'ฟรี' : formatPrice(shipping);
+            document.getElementById('cart-total').textContent = formatPrice(total);
+            document.getElementById('btn-go-checkout').disabled = state.cart.length === 0;
+        }
+
+        window.updateCartItemQty = function(productId, delta) {
+            const item = state.cart.find(c => c.productId === productId);
+            if (!item) return;
+            item.qty += delta;
+            if (item.qty <= 0) state.cart = state.cart.filter(c => c.productId !== productId);
+            updateCartUI();
+        };
+
+        window.removeCartItem = function(productId) {
+            state.cart = state.cart.filter(c => c.productId !== productId);
+            updateCartUI();
+        };
+
+        window.openCartModal = function() {
+            updateCartUI();
+            openModal('cart-modal');
+        };
+
+        // ==========================================
+        // 7. STEP 3: DELIVERY ADDRESS MANAGEMENT
+        // ==========================================
+        let reopenCheckoutAfterAddress = false;
+
+        window.openAddressModal = function(fromCheckout = false) {
+            reopenCheckoutAfterAddress = fromCheckout;
+            document.getElementById('addr-recipient').value = state.currentUser?.name || '';
+            document.getElementById('addr-phone').value = state.currentUser?.phone || '';
+            document.getElementById('addr-detail').value = '';
+            openModal('address-modal');
+        };
+
+        window.detectCurrentLocation = function() {
+            if (!navigator.geolocation) {
+                document.getElementById('addr-detail').value = '120/45 ถนนแจ้งวัฒนะ อ.ปากเกร็ด จ.นนทบุรี 11120 (พิกัดจำลอง)';
+                showToast('กรอกตำแหน่งปัจจุบันให้แล้ว', 'info');
+                return;
+            }
+            showToast('กำลังค้นหาพิกัด GPS ของคุณ...', 'info');
+            navigator.geolocation.getCurrentPosition(
+                (pos) => {
+                    const lat = pos.coords.latitude.toFixed(5);
+                    const lng = pos.coords.longitude.toFixed(5);
+                    document.getElementById('addr-detail').value = `พิกัด GPS (${lat}, ${lng}) - ถนนแจ้งวัฒนะ ปากเกร็ด นนทบุรี 11120`;
+                    showToast('ดึงพิกัดตำแหน่งปัจจุบันสำเร็จ!', 'success');
+                },
+                () => {
+                    document.getElementById('addr-detail').value = '88/9 ถนนแจ้งวัฒนะ อ.ปากเกร็ด จ.นนทบุรี 11120';
+                    showToast('ใช้ตำแหน่งพื้นที่เริ่มต้นของคุณแล้ว', 'info');
+                },
+                { timeout: 5000 }
+            );
+        };
+
+        window.saveNewAddress = async function(e) {
+            e.preventDefault();
+            const newAddr = {
+                id: 'addr-' + Date.now(),
+                recipient: document.getElementById('addr-recipient').value.trim(),
+                phone: document.getElementById('addr-phone').value.trim(),
+                detail: document.getElementById('addr-detail').value.trim(),
+                tag: document.querySelector('input[name="addr-tag"]:checked').value
+            };
+
+            state.addresses.unshift(newAddr);
+            state.selectedCheckoutAddressId = newAddr.id;
+
+            if (useCloudDB && cloudUser) {
+                try {
+                    await addDoc(collection(db, 'artifacts', appId, 'users', cloudUser.uid, 'addresses'), newAddr);
+                } catch (err) { console.warn('Address save error:', err.message); }
+            }
+
+            closeModal('address-modal');
+            updateAddressUI();
+            updateStats();
+            showToast('บันทึกสถานที่จัดส่งเรียบร้อยแล้ว', 'success');
+
+            if (reopenCheckoutAfterAddress) {
+                renderCheckoutAddressSelector();
+            }
+        };
+
+        function updateAddressUI() {
+            const primary = state.addresses.find(a => a.id === state.selectedCheckoutAddressId) || state.addresses[0];
+            document.getElementById('banner-address-preview').textContent = primary ? primary.detail : 'ยังไม่ได้ระบุที่อยู่';
+
+            const list = document.getElementById('profile-addresses-list');
+            if (!list) return;
+            if (state.addresses.length === 0) {
+                list.innerHTML = `<p class="text-sm text-slate-400">ยังไม่มีที่อยู่จัดส่ง กรุณากดเพิ่มที่อยู่ใหม่</p>`;
+                return;
+            }
+            list.innerHTML = state.addresses.map(a => `
+                <div class="p-4 rounded-2xl border ${a.id === state.selectedCheckoutAddressId ? 'border-brand-500 bg-brand-50/40' : 'border-slate-200 bg-slate-50'}">
+                    <div class="flex items-center justify-between mb-1">
+                        <span class="text-xs font-bold px-2 py-0.5 rounded-md bg-white border border-slate-200 text-slate-700">${a.tag}</span>
+                        <button onclick="selectDefaultAddress('${a.id}')" class="text-xs text-brand-600 font-medium hover:underline">
+                            ${a.id === state.selectedCheckoutAddressId ? 'ที่อยู่หลัก' : 'เลือกเป็นที่อยู่หลัก'}
+                        </button>
+                    </div>
+                    <p class="font-semibold text-sm text-slate-800">${a.recipient} <span class="text-slate-500 font-normal">(${a.phone})</span></p>
+                    <p class="text-xs text-slate-600 mt-1 leading-relaxed">${a.detail}</p>
+                </div>
+            `).join('');
+        }
+
+        window.selectDefaultAddress = function(id) {
+            state.selectedCheckoutAddressId = id;
+            updateAddressUI();
+            showToast('เปลี่ยนสถานที่จัดส่งหลักแล้ว', 'success');
+        };
+
+        // ==========================================
+        // 8. STEP 4 & 5: CHECKOUT & PAYMENT
+        // ==========================================
+        window.openCheckoutModal = function() {
+            if (state.cart.length === 0) {
+                showToast('กรุณาเลือกสินค้าก่อนสั่งซื้อ', 'warning');
+                return;
+            }
+            closeModal('cart-modal');
+            renderCheckoutAddressSelector();
+
+            const summary = document.getElementById('checkout-items-summary');
+            summary.innerHTML = state.cart.map(item => `
+                <div class="flex items-center justify-between text-xs sm:text-sm">
+                    <div class="flex items-center gap-2 min-w-0">
+                        <span class="font-bold text-brand-600">${item.qty}x</span>
+                        <span class="text-slate-700 truncate">${item.name}</span>
+                    </div>
+                    <span class="font-semibold text-slate-800 shrink-0 ml-2">${formatPrice(item.price * item.qty)}</span>
+                </div>
+            `).join('');
+
+            const { total } = getCartTotals();
+            document.getElementById('checkout-grand-total').textContent = formatPrice(total);
+            openModal('checkout-modal');
+        };
+
+        function renderCheckoutAddressSelector() {
+            const container = document.getElementById('checkout-address-selector');
+            if (state.addresses.length === 0) {
+                container.innerHTML = `
+                    <div class="p-4 rounded-xl border border-dashed border-brand-400 bg-brand-50/40 text-center">
+                        <p class="text-xs text-slate-600 mb-2">ยังไม่มีสถานที่จัดส่ง</p>
+                        <button onclick="openAddressModal(true)" class="px-4 py-2 rounded-xl bg-brand-500 text-white text-xs font-semibold">+ เพิ่มที่อยู่จัดส่ง</button>
+                    </div>`;
+                return;
+            }
+            container.innerHTML = state.addresses.map(a => `
+                <label class="block cursor-pointer">
+                    <input type="radio" name="checkout-address" value="${a.id}" ${a.id === state.selectedCheckoutAddressId ? 'checked' : ''}
+                        onchange="state.selectedCheckoutAddressId = '${a.id}'" class="peer hidden">
+                    <div class="p-3.5 rounded-xl border-2 border-slate-200 peer-checked:border-brand-500 peer-checked:bg-brand-50/40 transition">
+                        <div class="flex items-center gap-2">
+                            <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-200 text-slate-700">${a.tag}</span>
+                            <span class="text-sm font-semibold text-slate-800">${a.recipient}</span>
+                            <span class="text-xs text-slate-500">${a.phone}</span>
+                        </div>
+                        <p class="text-xs text-slate-600 mt-1">${a.detail}</p>
+                    </div>
+                </label>
+            `).join('');
+        }
+
+        window.togglePaymentDetails = function(method) {
+            ['promptpay', 'card', 'cod'].forEach(m => {
+                document.getElementById(`payment-detail-${m}`).classList.toggle('hidden', m !== method);
+            });
+        };
+
+        window.confirmOrderAndPay = async function() {
+            const selectedAddr = state.addresses.find(a => a.id === state.selectedCheckoutAddressId) || state.addresses[0];
+            if (!selectedAddr) {
+                showToast('กรุณาระบุสถานที่จัดส่งสินค้าก่อนยืนยัน', 'error');
+                return;
+            }
+
+            const paymentMethod = document.querySelector('input[name="payment-method"]:checked').value;
+            const paymentLabels = {
+                promptpay: 'พร้อมเพย์ QR (ชำระแล้ว)',
+                card: 'บัตรเครดิต/เดบิต (ชำระแล้ว)',
+                cod: 'เก็บเงินปลายทาง (COD)'
+            };
+
+            const { subtotal, shipping, total } = getCartTotals();
+            const orderObj = {
+                orderNo: 'SL' + Date.now().toString().slice(-8),
+                userId: state.currentUser.id,
+                userName: state.currentUser.name,
+                items: JSON.parse(JSON.stringify(state.cart)),
+                address: selectedAddr,
+                paymentMethod: paymentLabels[paymentMethod],
+                subtotal,
+                shipping,
+                total,
+                status: paymentMethod === 'cod' ? 'ยืนยันคำสั่งซื้อแล้ว (รอจัดส่ง)' : 'ชำระเงินสำเร็จ (กำลังเตรียมพัสดุ)',
+                createdAt: Date.now()
+            };
+
+            // Save locally
+            state.orders.unshift(orderObj);
+
+            // Save to Cloud DB
+            if (useCloudDB && cloudUser) {
+                try {
+                    await addDoc(collection(db, 'artifacts', appId, 'users', cloudUser.uid, 'orders'), orderObj);
+                } catch (err) { console.warn('Order save warning:', err.message); }
+            }
+
+            // If External Hidden Connector is configured & autoSync is ON, dispatch payload!
+            if (state.connector.link && state.connector.autoSync) {
+                dispatchToExternalConnector('order.created', orderObj);
+            }
+
+            // Clear Cart & Navigate to Orders
+            state.cart = [];
+            updateCartUI();
+            updateStats();
+            closeModal('checkout-modal');
+            showToast(`สั่งซื้อสำเร็จ! เลขที่คำสั่งซื้อ #${orderObj.orderNo}`, 'success');
+            navigateTo('orders');
+        };
+
+        function renderOrders() {
+            const container = document.getElementById('orders-list');
+            if (!container) return;
+            if (state.orders.length === 0) {
+                container.innerHTML = `
+                    <div class="bg-white rounded-2xl p-12 text-center border border-slate-100">
+                        <i class="fa-solid fa-box-open text-4xl text-slate-300 mb-3"></i>
+                        <p class="font-semibold text-slate-700">ยังไม่มีรายการสั่งซื้อ</p>
+                        <p class="text-xs text-slate-400 mt-1">เริ่มต้นค้นหาและสั่งซื้อสินค้าที่คุณต้องการได้เลย</p>
+                        <button onclick="navigateTo('home')" class="mt-4 px-5 py-2.5 rounded-xl brand-gradient text-white text-sm font-medium">ไปช้อปปิ้งกันเลย</button>
+                    </div>`;
+                return;
+            }
+
+            container.innerHTML = state.orders.map(o => `
+                <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-100 space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
+                        <div>
+                            <span class="font-mono font-bold text-slate-800 text-sm">#${o.orderNo}</span>
+                            <span class="text-xs text-slate-400 ml-2">${new Date(o.createdAt).toLocaleString('th-TH')}</span>
+                        </div>
+                        <span class="px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 text-xs font-semibold">
+                            <i class="fa-solid fa-truck-fast mr-1"></i>${o.status}
+                        </span>
+                    </div>
+                    <div class="space-y-2">
+                        ${(o.items || []).map(i => `
+                            <div class="flex justify-between text-xs sm:text-sm">
+                                <span class="text-slate-700"><strong class="text-brand-600">${i.qty}x</strong> ${i.name}</span>
+                                <span class="font-medium text-slate-800">${formatPrice(i.price * i.qty)}</span>
+                            </div>
+                        `).join('')}
+                    </div>
+                    <div class="p-3 rounded-xl bg-slate-50 text-xs text-slate-600 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                        <div>
+                            <i class="fa-solid fa-location-dot text-brand-500 mr-1"></i>
+                            <strong>จัดส่งที่:</strong> ${o.address?.recipient || ''} • ${o.address?.detail || ''}
+                        </div>
+                        <div class="shrink-0 font-medium text-indigo-700">
+                            <i class="fa-solid fa-wallet mr-1"></i>${o.paymentMethod}
+                        </div>
+                    </div>
+                    <div class="flex justify-end items-baseline gap-2 pt-1">
+                        <span class="text-xs text-slate-500">ยอดชำระรวม:</span>
+                        <span class="text-lg font-bold text-brand-600">${formatPrice(o.total)}</span>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function updateStats() {
+            document.getElementById('stat-users').textContent = state.currentUser ? '1' : '0';
+            document.getElementById('stat-products').textContent = state.products.length;
+            document.getElementById('stat-orders').textContent = state.orders.length;
+            document.getElementById('stat-addresses').textContent = state.addresses.length;
+        }
+
+        // ==========================================
+        // 9. KEY RUSH PROTOCOL & HIDDEN DB CONNECTOR
+        // ==========================================
+        let rushHits = 0;
+        let rushTimer = null;
+        const RUSH_REQUIRED = 5;
+        const RUSH_WINDOW_MS = 1800;
+
+        // Keyboard Key Rush: Press SHIFT 5 times rapidly!
+        window.addEventListener('keydown', (e) => {
+            if (e.key === 'Shift' && !e.repeat) {
+                registerKeyRushHit();
+            }
+        });
+
+        window.registerKeyRushHit = function() {
+            rushHits++;
+            clearTimeout(rushTimer);
+
+            const hud = document.getElementById('key-rush-hud');
+            const countEl = document.getElementById('rush-count');
+            const barEl = document.getElementById('rush-bar');
+
+            // Show subtle HUD starting from hit 2 so normal users never see it accidentally
+            if (rushHits >= 2) {
+                hud.classList.remove('hidden');
+                countEl.textContent = rushHits;
+                barEl.style.width = `${Math.min(100, (rushHits / RUSH_REQUIRED) * 100)}%`;
+            }
+
+            if (rushHits >= RUSH_REQUIRED) {
+                rushHits = 0;
+                hud.classList.add('hidden');
+                openHiddenConnector();
+                return;
+            }
+
+            rushTimer = setTimeout(() => {
+                rushHits = 0;
+                hud.classList.add('hidden');
+            }, RUSH_WINDOW_MS);
+        };
+
+        function openHiddenConnector() {
+            document.getElementById('conn-link').value = state.connector.link || '';
+            document.getElementById('conn-token').value = state.connector.token || '';
+            document.getElementById('conn-autosync').checked = !!state.connector.autoSync;
+            openModal('hidden-connector-modal');
+            logConnector('[UNLOCK] Key Rush accepted. Stealth connector revealed.');
+        }
+
+        window.lockHiddenConnector = function() {
+            closeModal('hidden-connector-modal');
+            showToast('ล็อกและซ่อนตัวเชื่อมฐานข้อมูลแล้ว', 'info');
+        };
+
+        window.toggleTokenVisibility = function() {
+            const input = document.getElementById('conn-token');
+            const icon = document.getElementById('token-eye-icon');
+            const isPass = input.type === 'password';
+            input.type = isPass ? 'text' : 'password';
+            icon.className = isPass ? 'fa-regular fa-eye-slash' : 'fa-regular fa-eye';
+        };
+
+        window.copyConnectorToken = function() {
+            const input = document.getElementById('conn-token');
+            if (!input.value) {
+                showToast('ยังไม่มี Token ให้คัดลอก', 'warning');
+                return;
+            }
+            const temp = document.createElement('textarea');
+            temp.value = input.value;
+            document.body.appendChild(temp);
+            temp.select();
+            document.execCommand('copy');
+            temp.remove();
+            showToast('คัดลอก Token แล้ว', 'success');
+        };
+
+        window.saveConnectorConfig = async function() {
+            const link = document.getElementById('conn-link').value.trim();
+            const token = document.getElementById('conn-token').value.trim();
+            const autoSync = document.getElementById('conn-autosync').checked;
+
+            state.connector = { link, token, autoSync };
+
+            if (useCloudDB && cloudUser) {
+                try {
+                    await setDoc(doc(db, 'artifacts', appId, 'users', cloudUser.uid, 'connector', 'config'), {
+                        link,
+                        token,
+                        autoSync,
+                        updatedAt: Date.now()
+                    });
+                } catch (err) {
+                    logConnector(`[WARN] Local saved only: ${err.message}`);
+                }
+            }
+
+            logConnector(`[SAVED] Endpoint: ${link || '(empty)'} | Token: ${token ? '••••••••' + token.slice(-4) : '(empty)'}`);
+            showToast('บันทึกการตั้งค่าตัวเชื่อมต่อสำเร็จ', 'success');
+        };
+
+        async function dispatchToExternalConnector(eventType, payload) {
+            const { link, token } = state.connector;
+            if (!link) return;
+            logConnector(`[DISPATCH] Sending ${eventType} -> ${link}`);
+            try {
+                const res = await fetch(link, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        ...(token ? { 'Authorization': `Bearer ${token}` } : {})
+                    },
+                    body: JSON.stringify({
+                        app: 'ShopLaz',
+                        event: eventType,
+                        timestamp: new Date().toISOString(),
+                        data: payload
+                    })
+                });
+                logConnector(`[RESPONSE] HTTP ${res.status} ${res.statusText}`);
+            } catch (err) {
+                logConnector(`[NETWORK] Request dispatched (CORS/Offline notice: ${err.message})`);
+            }
+        }
+
+        window.testExternalConnection = async function() {
+            const link = document.getElementById('conn-link').value.trim();
+            const token = document.getElementById('conn-token').value.trim();
+            if (!link) {
+                showToast('กรุณาใส่ Link Endpoint ก่อนทดสอบ', 'warning');
+                return;
+            }
+            state.connector.link = link;
+            state.connector.token = token;
+            await dispatchToExternalConnector('connection.ping', {
+                user: state.currentUser?.email || 'guest',
+                tables: ['users', 'products', 'orders', 'addresses']
+            });
+            showToast('ส่งสัญญาณทดสอบเชื่อมต่อแล้ว (ดูผลใน Log)', 'info');
+        };
+
+        window.inspectTable = function(tableName) {
+            const map = {
+                users: state.currentUser ? [state.currentUser] : [],
+                products: state.products.map(p => ({ id: p.id, name: p.name, price: p.price, stock: p.stock })),
+                orders: state.orders,
+                addresses: state.addresses
+            };
+            document.getElementById('db-inspector-output').textContent = JSON.stringify(map[tableName] || [], null, 2);
+            logConnector(`[INSPECT] Loaded table "${tableName}" (${(map[tableName] || []).length} records)`);
+        };
+
+        function logConnector(msg) {
+            const el = document.getElementById('connector-logs');
+            if (!el) return;
+            const time = new Date().toLocaleTimeString('th-TH');
+            const line = document.createElement('div');
+            line.textContent = `[${time}] ${msg}`;
+            el.prepend(line);
+        }
+
+        // Start Cloud Backend on Window Load
+        window.onload = function() {
+            initCloudBackend();
+        };
+    </script>
+</body>
+</html>
